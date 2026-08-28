@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designate — Trust Center</title>
+<meta name="description" content="Security posture, authorization model, encryption, audit ledger, subprocessors, and retention behavior for Designate — every claim verifiable from the repository.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Fraunces:opsz,wght@9..144,600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="site">
+  <a class="wordmark" href="./">Designate<span>Trust Center</span></a>
+  <nav class="site">
+    <a href="./" aria-current="page">Security</a>
+    <a href="readiness/">Readiness</a>
+    <a href="pricing/">Pricing</a>
+    <a href="whitepaper.pdf">Whitepaper (PDF)</a>
+  </nav>
+</header>
+
+<h1>Security, stated plainly</h1>
+<p class="lede">Designate is deposition-designation software for trial teams. This page describes its security posture in terms an external reviewer can check. It is the same content as the versioned whitepaper, refreshed quarterly.</p>
+<p class="stamp">Version 1.0 · published 2026-08-28 · next scheduled refresh 2026-11-28</p>
+<hr class="rule">
+
+<section id="claims-rule">
+  <h2>The claims rule</h2>
+  <div class="callout">
+    <strong>We only claim what an external reviewer could confirm</strong> from the repository or a signed subprocessor agreement. There is no SOC&nbsp;2 report, so this page contains no SOC&nbsp;2 language beyond its row in the <a href="readiness/">readiness matrix</a>. Capabilities that do not exist yet are listed under <a href="#roadmap">Roadmap, not yet delivered</a> — not implied elsewhere.
+  </div>
+  <p>Every technical claim below carries a citation into the codebase (migration number or source file), collected in the <a href="#verification">verification appendix</a>. Independent proof surfaces already public: the <a href="https://github.com/Unreal4598/designate-spec">open <code>.designate</code> format specification</a> with pinned test vectors and a reference implementation, and the <a href="https://unreal4598.github.io/designate-spec/validator/v1/">in-browser package validator</a> that verifies exports without contacting any server.</p>
+</section>
+
+<section id="authorization">
+  <h2>Four-plane authorization model</h2>
+  <p>Data leaves the database on four planes, and each plane enforces case membership and a hardware-second-factor session independently. No plane trusts another plane's check.</p>
+
+  <figure>
+    <svg viewBox="0 0 860 330" role="img" aria-label="Four authorization planes between user devices and the Postgres database: row-level security, sync streams, object storage policies, and signed worker jobs">
+      <style>
+        .box { fill: #FFFFFF; stroke: #C1BEB2; rx: 6; }
+        .plane { fill: #FEFCF6; stroke: #C1BEB2; }
+        .lbl { font: 600 14px Inter, "Segoe UI", sans-serif; fill: #123B75; }
+        .sub { font: 12px Inter, "Segoe UI", sans-serif; fill: #575E6A; }
+        .gate { font: 11.5px "JetBrains Mono", Consolas, monospace; fill: #945B00; }
+        .arrow { stroke: #3B4251; stroke-width: 1.4; fill: none; marker-end: url(#arr); }
+      </style>
+      <defs>
+        <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L8 4 L0 8 z" fill="#3B4251"/>
+        </marker>
+      </defs>
+      <rect class="box" x="10" y="115" width="150" height="100" rx="6"/>
+      <text class="lbl" x="85" y="152" text-anchor="middle">Device</text>
+      <text class="sub" x="85" y="172" text-anchor="middle">encrypted local</text>
+      <text class="sub" x="85" y="188" text-anchor="middle">replica</text>
+
+      <rect class="box" x="700" y="115" width="150" height="100" rx="6"/>
+      <text class="lbl" x="775" y="152" text-anchor="middle">Postgres</text>
+      <text class="sub" x="775" y="172" text-anchor="middle">row-level security</text>
+      <text class="sub" x="775" y="188" text-anchor="middle">on every table</text>
+
+      <rect class="plane" x="220" y="10" width="420" height="62" rx="6"/>
+      <text class="lbl" x="430" y="34" text-anchor="middle">1 · SQL reads &amp; RPCs — Postgres RLS</text>
+      <text class="gate" x="430" y="56" text-anchor="middle">case_members policy + aal2 floor</text>
+
+      <rect class="plane" x="220" y="88" width="420" height="62" rx="6"/>
+      <text class="lbl" x="430" y="112" text-anchor="middle">2 · Sync downloads — PowerSync streams</text>
+      <text class="gate" x="430" y="134" text-anchor="middle">per-stream membership + aal2 parameter</text>
+
+      <rect class="plane" x="220" y="166" width="420" height="62" rx="6"/>
+      <text class="lbl" x="430" y="190" text-anchor="middle">3 · Files — object-storage policies</text>
+      <text class="gate" x="430" y="212" text-anchor="middle">org/case-scoped paths, no public buckets</text>
+
+      <rect class="plane" x="220" y="244" width="420" height="62" rx="6"/>
+      <text class="lbl" x="430" y="268" text-anchor="middle">4 · Async jobs — signed worker dispatch</text>
+      <text class="gate" x="430" y="290" text-anchor="middle">HMAC body signatures + replay window</text>
+
+      <path class="arrow" d="M160 150 L220 41"/>
+      <path class="arrow" d="M160 160 L220 119"/>
+      <path class="arrow" d="M160 180 L220 197"/>
+      <path class="arrow" d="M160 195 L220 275"/>
+      <path class="arrow" d="M640 41 L700 150"/>
+      <path class="arrow" d="M640 119 L700 160"/>
+      <path class="arrow" d="M640 197 L700 180"/>
+      <path class="arrow" d="M640 275 L700 195"/>
+    </svg>
+    <figcaption>Each plane re-checks membership and session strength itself. Row-level security is the last line of defense, not the first.</figcaption>
+  </figure>
+
+  <h3>Plane 1 — Postgres row-level security</h3>
+  <p>Every content table carries row-level security keyed to case membership, with a session-strength floor: policies require an <code>aal2</code> session — meaning the account's mandatory second factor was presented — before any row is readable. Privileged operations run through <code>SECURITY DEFINER</code> functions that re-assert both checks internally rather than trusting the caller.</p>
+
+  <h3>Plane 2 — Sync streams</h3>
+  <p>Devices receive data only through named sync streams, each defined server-side with its own membership subquery and <code>aal2</code> requirement. A device is never handed the database; it is handed the specific rows its streams grant, per case. Removing a case membership stops that case's data from syncing.</p>
+
+  <h3>Plane 3 — Object storage</h3>
+  <p>Transcripts, filed-document copies, and export packages live in private buckets with storage policies scoped to organization and case paths. There are no public buckets.</p>
+
+  <h3>Plane 4 — Async jobs and shared views</h3>
+  <p>Media workers (video clipping, timing alignment) accept only HMAC-signed job bodies and reject signatures older than a five-minute replay window. Counsel Link shared views authenticate by bearer token whose value is stored <em>only as a SHA-256 hash</em> — the plaintext is shown once at creation and is unrecoverable thereafter, including by us. Every access to a shared view is logged with an anonymized IP prefix (/24 for IPv4, /48 for IPv6), and each page is served with the recipient's identity watermarked into the rendered image itself.</p>
+</section>
+
+<section id="encryption">
+  <h2>Encryption posture</h2>
+  <table>
+    <thead><tr><th>Layer</th><th>Mechanism</th><th>Key management</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>In transit</td>
+        <td>TLS on every hop — browser to app, app to database, device to sync service, workers to database.</td>
+        <td>Platform-managed certificates (Vercel, Supabase, Fly.io).</td>
+      </tr>
+      <tr>
+        <td>At rest — server</td>
+        <td>AES-256 volume encryption for the database and object storage, provided by the hosting subprocessor.</td>
+        <td>Subprocessor-managed (Supabase on AWS).</td>
+      </tr>
+      <tr>
+        <td>At rest — device</td>
+        <td>The local case replica is a SQLite database encrypted with SQLite3MultipleCiphers. A lost or stolen device yields ciphertext.</td>
+        <td>Key derived from a user passphrase at unlock and held <strong>only in memory</strong> — never written beside the ciphertext, never escrowed. Forgotten passphrase = reset the device replica and re-download from the server.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>Device-replica encryption exists specifically so that a lost laptop is a recoverable inconvenience rather than a reportable disclosure: encrypted-at-rest to recognized standards, with the key absent from the device at rest.</p>
+</section>
+
+<section id="audit">
+  <h2>Tamper-evident audit ledger</h2>
+  <p>Every user-visible action writes to an append-only audit table in which each event carries the hash of the previous event — a hash chain. Rewriting history breaks the chain arithmetically, and a <code>verify_audit_chain</code> function recomputes and checks it on demand. Two properties follow:</p>
+  <ul>
+    <li><strong>The chain never leaves the server.</strong> Audit events are excluded from device sync by design, so no client can hold — or alter — the record of record.</li>
+    <li><strong>Exports carry their provenance.</strong> A served designation round exports as an open-format <code>.designate</code> package containing a chain-linked slice of the audit events for that round, verifiable by <a href="https://github.com/Unreal4598/designate-spec">independent implementations</a> without our software.</li>
+  </ul>
+</section>
+
+<section id="backup-dr">
+  <h2>Backups and continuity</h2>
+  <ul>
+    <li><strong>Server backups</strong> are automated daily by the database subprocessor (Supabase).</li>
+    <li><strong>Local-first continuity:</strong> every active device holds a working encrypted replica of its cases. A trial site with no connectivity keeps working; the courtroom does not depend on our uptime.</li>
+    <li><strong>Targets, stated as targets:</strong> recovery point objective 24 hours (backup cadence); recovery time objective 4 hours. A full restore drill has <em>not yet been performed</em> — that appears as an honest gap in the <a href="readiness/">readiness matrix</a> until it has.</li>
+  </ul>
+</section>
+
+<section id="data-flow">
+  <h2>Data flow</h2>
+  <figure>
+    <svg viewBox="0 0 860 360" role="img" aria-label="Data-flow diagram: devices sync with PowerSync which replicates Postgres; the Vercel app serves the client and a small API set; Fly workers process media jobs; Anthropic receives opt-out-governed AI passes">
+      <style>
+        .n { fill: #FFFFFF; stroke: #C1BEB2; }
+        .hub { fill: #FEFCF6; stroke: #123B75; stroke-width: 1.5; }
+        .t { font: 600 13.5px Inter, "Segoe UI", sans-serif; fill: #123B75; }
+        .s { font: 11.5px Inter, "Segoe UI", sans-serif; fill: #575E6A; }
+        .g { font: 11px "JetBrains Mono", Consolas, monospace; fill: #945B00; }
+        .e { stroke: #3B4251; stroke-width: 1.3; fill: none; marker-end: url(#arr2); }
+        .e2 { stroke: #3B4251; stroke-width: 1.3; fill: none; marker-start: url(#arr2); marker-end: url(#arr2); }
+      </style>
+      <defs>
+        <marker id="arr2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M0 0 L8 4 L0 8 z" fill="#3B4251"/>
+        </marker>
+      </defs>
+
+      <rect class="n" x="20" y="130" width="170" height="86" rx="6"/>
+      <text class="t" x="105" y="162" text-anchor="middle">Firm devices</text>
+      <text class="s" x="105" y="180" text-anchor="middle">browser app +</text>
+      <text class="s" x="105" y="195" text-anchor="middle">encrypted replica</text>
+
+      <rect class="n" x="330" y="20" width="200" height="66" rx="6"/>
+      <text class="t" x="430" y="47" text-anchor="middle">PowerSync (JourneyApps)</text>
+      <text class="s" x="430" y="66" text-anchor="middle">stream-gated replication</text>
+
+      <rect class="hub" x="640" y="126" width="200" height="94" rx="6"/>
+      <text class="t" x="740" y="156" text-anchor="middle">Supabase — AWS us-west-2</text>
+      <text class="s" x="740" y="175" text-anchor="middle">Postgres (RLS) · Auth (TOTP)</text>
+      <text class="s" x="740" y="191" text-anchor="middle">private object storage</text>
+
+      <rect class="n" x="330" y="130" width="200" height="66" rx="6"/>
+      <text class="t" x="430" y="157" text-anchor="middle">Vercel</text>
+      <text class="s" x="430" y="176" text-anchor="middle">static app + small API set</text>
+
+      <rect class="n" x="330" y="240" width="200" height="76" rx="6"/>
+      <text class="t" x="430" y="266" text-anchor="middle">Fly.io workers (Chicago)</text>
+      <text class="s" x="430" y="284" text-anchor="middle">clips · alignment · shared views</text>
+      <text class="g" x="430" y="302" text-anchor="middle">HMAC jobs · hash-only tokens</text>
+
+      <rect class="n" x="640" y="255" width="200" height="60" rx="6"/>
+      <text class="t" x="740" y="280" text-anchor="middle">Anthropic (AI passes)</text>
+      <text class="s" x="740" y="298" text-anchor="middle">per-case opt-in — default blocked</text>
+
+      <path class="e2" d="M190 152 L330 60"/>
+      <text class="g" x="235" y="92">aal2 streams</text>
+      <path class="e2" d="M530 60 L650 126"/>
+      <path class="e2" d="M190 173 L330 163"/>
+      <text class="g" x="222" y="158">TLS</text>
+      <path class="e2" d="M530 163 L640 173"/>
+      <text class="g" x="548" y="152">RLS + aal2</text>
+      <path class="e" d="M190 200 L330 270"/>
+      <text class="g" x="215" y="248">signed jobs</text>
+      <path class="e2" d="M530 278 L640 285"/>
+      <text class="g" x="548" y="268">service role</text>
+      <path class="e" d="M530 190 L640 268"/>
+    </svg>
+    <figcaption>Testimony content reaches exactly two third parties in normal operation: the sync service (stream-gated, TLS in flight) and — only for cases where the firm deliberately switched AI on — Anthropic for AI passes. AI is blocked by default on every new case.</figcaption>
+  </figure>
+</section>
+
+<section id="subprocessors">
+  <h2>Subprocessors</h2>
+  <table>
+    <thead><tr><th>Subprocessor</th><th>Purpose</th><th>Region</th><th>Sees case content?</th></tr></thead>
+    <tbody>
+      <tr><td>Supabase (on AWS)</td><td>Postgres database, authentication, private object storage</td><td class="mono">us-west-2</td><td>Yes — system of record</td></tr>
+      <tr><td>PowerSync (JourneyApps)</td><td>Device sync service</td><td class="mono">US (per service agreement)</td><td>Yes — rows in flight, stream-gated</td></tr>
+      <tr><td>Vercel</td><td>Application hosting, small API set</td><td class="mono">US (iad1)</td><td>Transit only</td></tr>
+      <tr><td>Fly.io</td><td>Media workers: clip rendering, timing alignment, watermarked shared views</td><td class="mono">US (ord)</td><td>Yes — job-scoped, transient</td></tr>
+      <tr><td>Anthropic</td><td>AI analysis passes (summaries, first-pass suggestions)</td><td class="mono">US</td><td>Only for cases where the firm has switched AI on — the default for every new case is <em>blocked</em>, and the server refuses requests for blocked cases</td></tr>
+      <tr><td>GitHub</td><td>Source code, CI, static hosting of the public spec/validator/trust pages</td><td class="mono">US</td><td>No</td></tr>
+      <tr><td>Resend</td><td>Transactional email (configured; sending not yet enabled)</td><td class="mono">US</td><td>No</td></tr>
+    </tbody>
+  </table>
+  <p>Signed subprocessor terms (including BAA availability where a firm requires one) follow each provider's standard agreements; firm-specific BAA arrangements are configured per deployment.</p>
+</section>
+
+<section id="retention">
+  <h2>Retention and deletion</h2>
+  <ul>
+    <li><strong>Soft delete first.</strong> Content rows carry a <code>deleted_at</code> marker; deletion in the app is reversible tombstoning, and tombstoned rows leave the working set immediately.</li>
+    <li><strong>Legal hold blocks deletion at the database layer.</strong> Held rows cannot be soft-deleted <em>or</em> hard-deleted — the triggers refuse even privileged service-path deletes. Releasing a hold is itself an audited action. This is a live schema primitive, not a policy document.</li>
+    <li><strong>The audit ledger is append-only</strong> and retained: it is the record of record for what happened in a case.</li>
+    <li><strong>Device replicas</strong> are removed by resetting the device (sign-out/reset purges the local database); a forgotten encryption passphrase forces exactly this path.</li>
+    <li><strong>Org-level offboarding:</strong> full data export in the open <code>.designate</code> format, then deletion on written request — holds must be released first, by design.</li>
+  </ul>
+</section>
+
+<section id="incident-response">
+  <h2>Incident response</h2>
+  <ol>
+    <li><strong>Detect &amp; confirm</strong> — platform alerts, worker health endpoints, audit-chain verification, and access-log review.</li>
+    <li><strong>Contain</strong> — credential rotation, session revocation (all sessions re-authenticate; the second factor is mandatory), share-link revocation (immediate, server-enforced).</li>
+    <li><strong>Notify</strong> — affected firms are notified within <strong>72 hours of confirming</strong> an incident that touched their data, with what was accessed, when, and what changed.</li>
+    <li><strong>Remediate &amp; write up</strong> — root cause and corrective action shared with affected firms; material changes land in this page's next refresh.</li>
+  </ol>
+  <p><strong>Reporting a vulnerability:</strong> the security mailbox on the <code>designate.legal</code> domain is pending DNS setup; until then, use the maintainer contact published in the public <a href="https://github.com/Unreal4598/designate-spec">designate-spec</a> repository. This paragraph will be updated — not quietly removed — when the mailbox is live.</p>
+</section>
+
+<section id="roadmap">
+  <h2>Roadmap, not yet delivered</h2>
+  <p>The following do <em>not</em> exist today. Anything absent from this list and from the claims above should be assumed absent from the product.</p>
+  <ul>
+    <li>SOC&nbsp;2 Type&nbsp;II — no audit engaged; see the <a href="readiness/">readiness matrix</a> row for status by deployment model.</li>
+    <li>Independent penetration test — planned, not yet scheduled.</li>
+    <li>Backup restore drill — planned, not yet performed.</li>
+    <li>SSO/SAML and SCIM — SaaS-roadmap items; self-hosted deployments authenticate with email + mandatory TOTP today.</li>
+    <li>Public status page — SaaS-roadmap item.</li>
+    <li>Court-reporter portal ingest (Veritext/Steno/Esquire) — integration contract drafted; no live integration.</li>
+  </ul>
+</section>
+
+<section id="verification">
+  <h2>Verification appendix — claim to citation</h2>
+  <p>Citations reference the application repository (private; source review available to evaluating firms under NDA) and the public spec repository.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Claim</th><th>Where an auditor checks it</th></tr></thead>
+    <tbody>
+      <tr><td>RLS on all content tables; aal2 session floor</td><td class="mono">db/migrations/0001_schema.sql (policies; aal2 threaded through later migrations)</td></tr>
+      <tr><td>Hash-chained, append-only audit ledger + verifier</td><td class="mono">db/migrations/0003_audit.sql · 0042_verify_audit_chain_rpc.sql</td></tr>
+      <tr><td>Audit coverage across post-launch tables</td><td class="mono">db/migrations/0028_audit_coverage.sql · ADR-0008</td></tr>
+      <tr><td>Legal hold blocks soft and hard deletes; audited release</td><td class="mono">db/migrations/0003_audit.sql (block_when_held triggers)</td></tr>
+      <tr><td>Sync streams gated per case + aal2</td><td class="mono">v2/powersync/sync-streams.yaml</td></tr>
+      <tr><td>Device-replica encryption; key in memory only</td><td class="mono">v2/src/sync/localCrypto.ts · UnlockGate.tsx</td></tr>
+      <tr><td>Worker jobs HMAC-signed with replay window</td><td class="mono">depo-clip-worker/src/auth.ts</td></tr>
+      <tr><td>Share tokens stored as SHA-256 only; shown once</td><td class="mono">db/migrations/0056_share_links.sql · v2/src/sync/shareLinks.ts</td></tr>
+      <tr><td>Watermarks burned into shared pages server-side</td><td class="mono">depo-clip-worker/src/share.ts (renderPageSvg)</td></tr>
+      <tr><td>Anonymized access logging (/24, /48)</td><td class="mono">depo-clip-worker/src/share.ts (anonymizeIp)</td></tr>
+      <tr><td>AI opt-out enforced server-side</td><td class="mono">v2/api/_lib/analysisJob.ts (aiAllowed → 403) · 0041_ai_policy_default_blocked.sql</td></tr>
+      <tr><td>Open export format, independent implementations, pinned vectors</td><td class="mono">github.com/Unreal4598/designate-spec (public)</td></tr>
+      <tr><td>Deterministic, reproducible exports (signed recipes)</td><td class="mono">db/migrations/0050_export_recipes.sql · 0054_recipe_reruns.sql</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<footer class="site">
+  <span>Designate Trust Center</span>
+  <span class="mono">v1.0 · 2026-08-28</span>
+  <span>Refreshed quarterly. Changes are versioned, never silent.</span>
+</footer>
+
+</div>
+</body>
+</html>

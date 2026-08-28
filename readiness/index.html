@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designate — Deployment Readiness</title>
+<meta name="description" content="Live status matrix: what Designate supports today for self-hosted deployments and what is on the SaaS roadmap. Honesty as a feature.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Fraunces:opsz,wght@9..144,600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="site">
+  <a class="wordmark" href="../">Designate<span>Trust Center</span></a>
+  <nav class="site">
+    <a href="../">Security</a>
+    <a href="./" aria-current="page">Readiness</a>
+    <a href="../pricing/">Pricing</a>
+    <a href="../whitepaper.pdf">Whitepaper (PDF)</a>
+  </nav>
+</header>
+
+<h1>Deployment readiness</h1>
+<p class="lede">What is ready today, what is partial, and what is roadmap — by deployment model. An "available" cell means you could verify it in a source review this week. This table is updated within 24 hours of any capability change.</p>
+<p class="stamp">Matrix version 1.0 · 2026-08-28</p>
+<hr class="rule">
+
+<section>
+  <div class="callout">
+    <strong>How to read the cells.</strong> <span class="status ok">Available</span> — shipped and verifiable now. <span class="status partial">Partial</span> — a real but incomplete form exists; the note says exactly what. <span class="status planned">Planned</span> — intended; dated only when actually scheduled (we do not invent quarters). <span class="status no">Not planned</span> — no current intention, stated plainly.
+  </div>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th>Capability</th>
+        <th>Self-hosted, single firm</th>
+        <th>Self-hosted, multi-firm</th>
+        <th>SaaS (roadmap)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>SSO / SAML</td>
+        <td><span class="status no">Not planned</span> — email + mandatory TOTP</td>
+        <td><span class="status no">Not planned</span></td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+      </tr>
+      <tr>
+        <td>SCIM provisioning</td>
+        <td><span class="status no">Not planned</span></td>
+        <td><span class="status no">Not planned</span></td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+      </tr>
+      <tr>
+        <td>MFA policy administration</td>
+        <td><span class="status partial">Partial</span> — a second factor is mandatory for every account by construction; there are no per-org policy toggles because there is nothing to toggle off</td>
+        <td><span class="status partial">Partial</span> — same</td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+      </tr>
+      <tr>
+        <td>Tenant administration</td>
+        <td><span class="status ok">Available</span> — org roles, case memberships, per-case feature flags</td>
+        <td><span class="status partial">Partial</span> — orgs are isolated by row-level security and exchange across a trust boundary; no cross-org admin console</td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+      </tr>
+      <tr>
+        <td>Encryption-key management</td>
+        <td><span class="status partial">Partial</span> — per-device passphrase keys, held in memory only; no org-level KMS or escrow</td>
+        <td><span class="status partial">Partial</span> — same</td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+      </tr>
+      <tr>
+        <td>Immutable audit export</td>
+        <td><span class="status ok">Available</span> — hash-chained ledger, on-demand chain verification, chain-linked audit slices in every exported round package</td>
+        <td><span class="status ok">Available</span></td>
+        <td><span class="status ok">Available</span> — schema-level, carries over</td>
+      </tr>
+      <tr>
+        <td>Tested backup / DR</td>
+        <td><span class="status partial">Partial</span> — automated daily backups by the database subprocessor; RPO/RTO stated as targets; <em>restore drill not yet performed</em></td>
+        <td><span class="status partial">Partial</span> — same</td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+      </tr>
+      <tr>
+        <td>Penetration test report</td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+      </tr>
+      <tr>
+        <td>Public status page</td>
+        <td><span class="status no">Not planned</span> — a self-hosted firm monitors its own instance</td>
+        <td><span class="status no">Not planned</span></td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+      </tr>
+      <tr>
+        <td>Support SLA</td>
+        <td><span class="status partial">Partial</span> — maintainer-direct support with response targets stated in the license agreement; no 24/7 tier</td>
+        <td><span class="status partial">Partial</span> — same</td>
+        <td><span class="status planned">Planned — not yet scheduled</span></td>
+      </tr>
+      <tr>
+        <td>SOC&nbsp;2 Type&nbsp;II</td>
+        <td><span class="status no">Not applicable</span> — the deployment runs on the firm's own infrastructure; there is no Designate-operated service to attest</td>
+        <td><span class="status no">Not applicable</span> — same</td>
+        <td><span class="status planned">Planned — not yet scheduled</span>; no SOC&nbsp;2 language appears anywhere until an auditor's report exists</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>What "self-hosted" means here</h2>
+  <p>A firm-controlled deployment of the same stack we run: Postgres with the shipped migrations and row-level security, the sync service, the web app, and the media workers — provisioned on infrastructure the firm's IT controls, with a setup consultation included in the <a href="../pricing/">trial matter pack</a>. The four authorization planes, encryption posture, audit ledger, and legal-hold mechanics described on the <a href="../">security page</a> are properties of the schema and code, so they hold in every deployment model.</p>
+</section>
+
+<footer class="site">
+  <span>Designate Deployment Readiness</span>
+  <span class="mono">v1.0 · 2026-08-28</span>
+  <span>Updated within 24 hours of any capability status change.</span>
+</footer>
+
+</div>
+</body>
+</html>
