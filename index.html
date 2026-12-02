@@ -32,7 +32,7 @@
   <div class="callout">
     <strong>We only claim what an external reviewer could confirm</strong> from the repository or a signed subprocessor agreement. There is no SOC&nbsp;2 report, so this page contains no SOC&nbsp;2 language beyond its row in the <a href="readiness/">readiness matrix</a>. Capabilities that do not exist yet are listed under <a href="#roadmap">Roadmap, not yet delivered</a> — not implied elsewhere.
   </div>
-  <p>Every technical claim below carries a citation into the codebase (migration number or source file), collected in the <a href="#verification">verification appendix</a>. Independent proof surfaces already public: the <a href="https://github.com/Unreal4598/designate-spec">open <code>.designate</code> format specification</a> with pinned test vectors and a reference implementation, and the <a href="https://unreal4598.github.io/designate-spec/validator/v1/">in-browser package validator</a> that verifies exports without contacting any server.</p>
+  <p>Every technical claim below carries a citation into the codebase (migration number or source file), collected in the <a href="#verification">verification appendix</a>. Independent proof surfaces already public: the <a href="https://github.com/cemison/designate-spec">open <code>.designate</code> format specification</a> with pinned test vectors and a reference implementation, and the <a href="https://cemison.github.io/designate-spec/validator/v1/">in-browser package validator</a> that verifies exports without contacting any server.</p>
 </section>
 
 <section id="authorization">
@@ -135,7 +135,7 @@
   <p>Every user-visible action writes to an append-only audit table in which each event carries the hash of the previous event — a hash chain. Rewriting history breaks the chain arithmetically, and a <code>verify_audit_chain</code> function recomputes and checks it on demand. Two properties follow:</p>
   <ul>
     <li><strong>The chain never leaves the server.</strong> Audit events are excluded from device sync by design, so no client can hold — or alter — the record of record.</li>
-    <li><strong>Exports carry their provenance.</strong> A served designation round exports as an open-format <code>.designate</code> package containing a chain-linked slice of the audit events for that round, verifiable by <a href="https://github.com/Unreal4598/designate-spec">independent implementations</a> without our software.</li>
+    <li><strong>Exports carry their provenance.</strong> A served designation round exports as an open-format <code>.designate</code> package containing a chain-linked slice of the audit events for that round, verifiable by <a href="https://github.com/cemison/designate-spec">independent implementations</a> without our software.</li>
   </ul>
 </section>
 
@@ -247,7 +247,7 @@
     <li><strong>Notify</strong> — affected firms are notified within <strong>72 hours of confirming</strong> an incident that touched their data, with what was accessed, when, and what changed.</li>
     <li><strong>Remediate &amp; write up</strong> — root cause and corrective action shared with affected firms; material changes land in this page's next refresh.</li>
   </ol>
-  <p><strong>Reporting a vulnerability:</strong> the security mailbox on the <code>designate.legal</code> domain is pending DNS setup; until then, use the maintainer contact published in the public <a href="https://github.com/Unreal4598/designate-spec">designate-spec</a> repository. This paragraph will be updated — not quietly removed — when the mailbox is live.</p>
+  <p><strong>Reporting a vulnerability:</strong> the security mailbox on the <code>designate.legal</code> domain is pending DNS setup; until then, use the maintainer contact published in the public <a href="https://github.com/cemison/designate-spec">designate-spec</a> repository. This paragraph will be updated — not quietly removed — when the mailbox is live.</p>
 </section>
 
 <section id="roadmap">
