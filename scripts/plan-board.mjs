@@ -24,17 +24,21 @@ const out = path.join(root, fs.existsSync(path.join(root, 'docs')) ? 'docs' : ''
 const isPlan = (name) => /(^|[-_])plan([-_][\w-]*)?\.md$/i.test(name);
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.turbo', 'coverage', 'vendor', '.venv', 'venv']);
 
-// Plans live in docs/ or plans/ (any depth) or at the repo top.
-function walk(dir, acc = [], deep = true) {
-  if (!fs.existsSync(dir)) return acc;
+// A plan is: a plan-named file at the repo top or under any docs/ folder (any depth,
+// e.g. v2/docs/), or any .md inside a folder named plan/ or plans/ (e.g. docs/superpowers/plans/).
+const inPlansDir = (segs) => segs.some((s) => /^plans?$/i.test(s));
+function walk(dir, segs = [], acc = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (deep && !SKIP.has(e.name)) walk(p, acc); }
-    else if (isPlan(e.name)) acc.push(p);
+    if (e.isDirectory()) { if (!SKIP.has(e.name) && !e.name.startsWith('.')) walk(p, [...segs, e.name], acc); }
+    else if (e.name.toLowerCase().endsWith('.md') && !/^(BOARD|TRACKING|README)\.md$/i.test(e.name)) {
+      const top = segs.length === 0, inDocs = segs.some((s) => /^docs$/i.test(s));
+      if (inPlansDir(segs) || (isPlan(e.name) && (top || inDocs))) acc.push(p);
+    }
   }
   return acc;
 }
-const planFiles = [...new Set([...walk(root, [], false), ...walk(path.join(root, 'docs')), ...walk(path.join(root, 'plans'))])];
+const planFiles = walk(root);
 
 const today = new Date();
 const daysSince = (d) => Math.floor((today - new Date(d + 'T00:00:00')) / 86400000);
